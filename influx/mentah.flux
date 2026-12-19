@@ -1,0 +1,7 @@
+from(bucket: "pks_raw")
+  |> range(start: -5m)
+  |> filter(fn: (r) => r._measurement == "sensor" and r._field == "value")
+  |> last()
+  |> group()
+  |> sort(columns: ["device_id"])
+  |> keep(columns: ["_time", "device_id", "lokasi", "jenis", "_value"])

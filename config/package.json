@@ -1,0 +1,6 @@
+{
+  "name": "pks-red-local",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {"node-red": "4.1.7"}
+}

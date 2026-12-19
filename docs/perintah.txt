@@ -1,0 +1,231 @@
+﻿REFERENSI PERINTAH WINDOWS 11 / PKS VIRTUAL
+Gunakan panduan PDF. Jangan jalankan seluruh isi sekaligus. Folder pks-win, PowerShell kecuali opsi Anaconda Prompt halaman 6.
+Halaman 7 git init hanya untuk repo baru. Ganti email dan periksa URL. Halaman 18 atau 19, pilih salah satu.
+Baris waktu halaman 20 hanyalah contoh. Remote add halaman 22 hanya untuk repo tanpa origin.
+Halaman 25 berisi contoh jalur dan PID. Ubah sesuai instalasi Anda sebelum memakai.
+
+=== Halaman 4 / Ekstrak ZIP dan tentukan jalur Git ===
+Get-Location
+Get-ChildItem -Force
+Test-Path .\setup.bat
+Test-Path .\.git
+
+$akun = "AtanasiusSuryaGunadharma"
+$repo = "UAS_IOT_ProyekKelapaSawit_Atanasius_265314126"
+git clone "https://github.com/$akun/$repo.git" pks-win
+Set-Location .\pks-win
+
+
+=== Halaman 5 / Periksa alat yang sudah terpasang ===
+git --version
+java -version
+javac -version
+node --version
+npm.cmd --version
+py -0p
+python --version
+Test-Path "C:\Program Files\mosquitto\mosquitto.exe"
+Test-Path "C:\Kafka\libs\kafka_2.13-3.9.1.jar"
+Test-Path "C:\Kafka\config\zookeeper.properties"
+winget --version
+
+
+=== Halaman 6 / Lengkapi prasyarat satu kali ===
+.\prasyarat.bat
+
+conda create -n pks-uas python=3.12 -y
+conda activate pks-uas
+cd /d "%USERPROFILE%\pks-win"
+python --version
+
+
+=== Halaman 7 / Mulai Git dari akar proyek ===
+git init -b main
+
+git config user.name "Atanasius Surya Gunadharma"
+git config user.email "EMAIL_GITHUB_ANDA"
+git status --short
+New-Item -ItemType Directory -Force bukti,laporan
+
+git add .gitignore .gitattributes docs/desain.md docs/arsitektur.png
+git diff --cached --stat
+git commit -m "docs: rancang arsitektur dan enam sensor PKS"
+git status --short
+
+$ports = 2181,9092,1884,8086,1880
+Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+  Where-Object { $_.LocalPort -in $ports } |
+  Select-Object LocalAddress,LocalPort,OwningProcess
+
+
+=== Halaman 8 / Siapkan layanan lokal di Windows ===
+.\setup.bat
+
+Test-Path .\.env
+Test-Path .\.lokal\alat.json
+git check-ignore .env .lokal/alat.json .venv/pyvenv.cfg bukti/SS01.png
+
+git add prasyarat.bat setup.bat start.bat pks.bat stop.bat config
+git add app/requirements.txt app/siapkan.py app/kelola.py app/lokal.py app/pks.py
+git diff --cached --stat
+git commit -m "chore: siapkan layanan Windows dan pengelola proses"
+git status --short
+
+
+=== Halaman 9 / Buka dua PowerShell di folder yang sama ===
+.\start.bat
+
+.\pks.bat status
+.\pks.bat log sink
+
+
+=== Halaman 10 / Kenali fungsi setiap proses dan folder ===
+.\pks.bat log bridge
+.\pks.bat log nodered
+Get-Content .\.lokal\log\sink.log -Tail 10 -Wait
+
+
+=== Halaman 11 / Buktikan keenam aliran MQTT ===
+.\pks.bat tes
+
+.\pks.bat mqtt
+
+git add app/model.py app/simulator.py app/test_model.py
+git diff --cached --stat
+git commit -m "feat: simulasikan enam sensor dan dua aktuator MQTT"
+git status --short
+
+
+=== Halaman 12 / Periksa topic, key dan partisi Kafka ===
+.\pks.bat topic
+
+.\pks.bat log bridge
+.\pks.bat log sink
+
+git add app/bridge.py
+git diff --cached --stat
+git commit -m "feat: validasi topik dan kirim data ke Kafka"
+git status --short
+
+
+=== Halaman 14 / Pastikan task menghitung rata-rata ===
+.\pks.bat cek rekap
+Start-Process .\bukti\F3.html
+
+git add app/db.py app/sink.py influx
+git diff --cached --stat
+git commit -m "feat: simpan data dan jalankan agregasi per menit"
+git status --short
+
+
+=== Halaman 16 / Uji ON dan OFF pada kedua aktuator ===
+.\pks.bat kendali
+
+.\pks.bat log simulator
+
+
+=== Halaman 17 / Uji dua aturan dan simpan bukti alert ===
+.\pks.bat cek rekap
+Start-Process .\bukti\F5.html
+
+git add nodered/flows.json
+git diff --cached --stat
+git commit -m "feat: tampilkan tren dan kontrol virtual di Node-RED"
+git status --short
+
+
+=== Halaman 18 / Hentikan hanya consumer penyimpanan ===
+.\pks.bat status
+.\pks.bat log sink
+
+.\uji-f2.bat
+
+.\pks.bat status
+.\pks.bat log bridge
+
+Start-Process .\bukti\F2.html
+
+.\pks.bat log sink
+.\pks.bat cek pulih
+
+
+=== Halaman 19 / Uji pemulihan satu langkah per perintah ===
+.\pks.bat cek awal
+
+.\pks.bat jeda
+.\pks.bat status
+.\pks.bat cek mulai
+
+Start-Sleep -Seconds 60
+.\pks.bat log bridge
+.\pks.bat cek jeda
+
+.\pks.bat lanjut
+Start-Sleep -Seconds 25
+.\pks.bat cek pulih
+Start-Process .\bukti\F2.html
+
+
+=== Halaman 20 / Baca hasil dan buktikan data saat jeda ===
+[DateTimeOffset]::FromUnixTimeMilliseconds(1798000000000).UtcDateTime.ToString("o")
+
+git add app/bukti.py app/cek.py uji-f2.bat
+git diff --cached --stat
+git commit -m "test: periksa pemulihan consumer dan hasil InfluxDB"
+git status --short
+
+
+=== Halaman 22 / Selesaikan repositori dan periksa akses ===
+git add README.md docs/pengujian.md docs/perintah.txt
+git diff --cached --stat
+git commit -m "docs: catat cara menjalankan dan hasil uji aktual"
+git status --short
+
+git ls-files
+git log --oneline --reverse
+git status --short
+git remote -v
+git branch --show-current
+
+$akun = "AtanasiusSuryaGunadharma"
+$repo = "UAS_IOT_ProyekKelapaSawit_Atanasius_265314126"
+git remote add origin "https://github.com/$akun/$repo.git"
+
+git push -u origin main
+
+
+=== Halaman 24 / Hentikan dan mulai kembali dengan aman ===
+.\pks.bat status
+.\pks.bat log sink
+
+$waktu = Get-Date -Format "yyyyMMdd-HHmmss"
+Copy-Item .\bukti ".\laporan\bukti-$waktu" -Recurse
+
+.\stop.bat
+.\pks.bat status
+
+.\start.bat
+
+
+=== Halaman 25 / Jika persiapan atau startup gagal ===
+Get-NetTCPConnection -State Listen -LocalPort 9092 |
+  Select-Object LocalPort,OwningProcess
+Get-Process -Id 1234
+
+Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\NAMA_FOLDER_JDK17"
+$env:PKS_MOSQUITTO = "D:\Alat\mosquitto\mosquitto.exe"
+
+Get-FileHash "$HOME\Downloads\kafka_2.13-3.9.1.tgz" -Algorithm SHA512
+
+$env:PKS_KAFKA_HOME = "D:\Alat\Kafka"
+$env:PKS_INFLUXD = "D:\Alat\InfluxDB\influxd.exe"
+.\setup.bat
+
+
+=== Halaman 26 / Telusuri data yang hilang atau terlambat ===
+.\pks.bat status
+.\pks.bat log simulator
+.\pks.bat log bridge
+.\pks.bat log sink
+

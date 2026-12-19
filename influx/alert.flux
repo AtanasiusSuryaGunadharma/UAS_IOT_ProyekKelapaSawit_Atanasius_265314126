@@ -1,0 +1,8 @@
+from(bucket: "pks_raw")
+  |> range(start: -20m)
+  |> filter(fn: (r) => r._measurement == "alert" and (r._field == "rule" or r._field == "value"))
+  |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+  |> group()
+  |> sort(columns: ["_time"], desc: true)
+  |> limit(n: 12)
+  |> keep(columns: ["_time","device_id","value","rule"])
