@@ -1,0 +1,174 @@
+﻿REFERENSI POWERSHELL UNTUK WINDOWS 11
+Baca panduan sebelum menyalin. Jangan jalankan semua baris sekaligus.
+Ganti nama, email dan URL sebelum dipakai. Halaman 15 dan 16 adalah alternatif.
+Perintah WSL dan instalasi hanya bila dibutuhkan. Angka timestamp di halaman 17 hanya contoh.
+
+=== Halaman 4 / Pasang dan periksa alat di HP Victus 16 ===
+wsl --status
+wsl --version
+
+wsl --install --no-distribution
+wsl --update
+
+git --version
+docker version
+docker compose version
+docker info --format "{{.OSType}}"
+
+
+=== Halaman 5 / Ekstrak satu kali dan mulai satu repositori ===
+Set-Location "$HOME\uas-pks"
+Get-ChildItem -Force
+
+git init -b main
+git rev-parse --show-toplevel
+git config user.name "NAMA LENGKAP ANDA"
+git config user.email "EMAIL GIT ANDA"
+
+
+=== Halaman 6 / Simpan desain dan siapkan konfigurasi ===
+git add .gitignore .gitattributes docs/desain.md docs/arsitektur.png
+git diff --cached --stat
+git commit -m "docs: rancang arsitektur dan enam sensor PKS"
+git status --short
+
+.\siapkan.cmd
+git check-ignore .env
+docker compose config -q
+docker compose config --services
+
+git add compose.yaml siapkan.cmd config/mosquitto.conf
+git add app/Dockerfile app/requirements.txt
+git diff --cached --stat
+git commit -m "chore: siapkan layanan lokal dengan Compose"
+git status --short
+
+
+=== Halaman 7 / Mulai aplikasi dan periksa tujuh layanan ===
+docker compose up -d --build
+docker compose ps -a
+
+docker compose logs --tail 12 simulator
+docker compose logs --tail 12 bridge
+docker compose logs --tail 15 sink
+
+
+=== Halaman 8 / Buktikan keenam aliran MQTT ===
+docker compose exec simulator python test_model.py
+
+docker compose exec mqtt mosquitto_sub -t "pks/data/+/+/+" -q 1 -v -C 6 -W 20
+
+git add app/model.py app/simulator.py app/test_model.py
+git diff --cached --stat
+git commit -m "feat: simulasikan enam sensor dan dua aktuator MQTT"
+git status --short
+
+
+=== Halaman 9 / Periksa topic, key dan partisi Kafka ===
+$alat = "/opt/kafka/bin/kafka-topics.sh"
+docker compose exec kafka $alat --bootstrap-server kafka:9092 --describe --topic sensor-raw
+
+docker compose logs --tail 24 bridge
+docker compose logs --tail 18 sink
+
+git add app/bridge.py
+git diff --cached --stat
+git commit -m "feat: validasi topik dan kirim data ke Kafka"
+git status --short
+
+
+=== Halaman 11 / Pastikan task menghitung rata-rata ===
+docker compose run --rm cek rekap
+Start-Process .\bukti\F3.html
+
+git add app/db.py app/sink.py influx
+git diff --cached --stat
+git commit -m "feat: simpan data dan jalankan agregasi per menit"
+git status --short
+
+
+=== Halaman 13 / Uji ON dan OFF pada kedua aktuator ===
+Set-Location "$HOME\uas-pks"
+docker compose exec mqtt mosquitto_sub -t "pks/cmd/+" -t "pks/status/+" -q 1 -v
+
+docker compose logs --tail 40 simulator
+
+
+=== Halaman 14 / Uji dua aturan dan simpan bukti alert ===
+docker compose run --rm cek rekap
+Start-Process .\bukti\F5.html
+
+git add nodered/flows.json
+git diff --cached --stat
+git commit -m "feat: tampilkan tren dan kontrol virtual di Node-RED"
+git status --short
+
+
+=== Halaman 15 / Hentikan hanya consumer penyimpanan ===
+docker compose ps
+docker compose logs --tail 12 sink
+
+.\uji-f2.cmd
+
+docker compose ps -a
+docker compose logs --tail 6 bridge
+
+Start-Process .\bukti\F2.html
+
+docker compose logs --tail 20 sink
+docker compose run --rm cek pulih
+
+
+=== Halaman 16 / Uji pemulihan satu langkah per perintah ===
+docker compose run --rm cek awal
+
+docker compose stop sink
+docker compose ps -a sink
+docker compose run --rm cek mulai
+
+Start-Sleep -Seconds 60
+docker compose logs --tail 6 bridge
+docker compose run --rm cek jeda
+
+docker compose start sink
+Start-Sleep -Seconds 25
+docker compose run --rm cek pulih
+Start-Process .\bukti\F2.html
+
+
+=== Halaman 17 / Baca hasil dan buktikan data saat jeda ===
+[DateTimeOffset]::FromUnixTimeMilliseconds(1798000000000).UtcDateTime.ToString("o")
+
+git add app/bukti.py app/cek.py uji-f2.cmd
+git diff --cached --stat
+git commit -m "test: periksa pemulihan consumer dan hasil InfluxDB"
+git status --short
+
+
+=== Halaman 19 / Selesaikan README dan unggah repositori ===
+git add README.md docs/pengujian.md docs/perintah.txt
+git diff --cached --stat
+git commit -m "docs: catat cara menjalankan dan hasil uji aktual"
+git status --short
+
+git ls-files
+git log --oneline --reverse
+git remote -v
+git remote add origin https://github.com/AKUN/uas-pks.git
+git push -u origin main
+
+
+=== Halaman 21 / Jika aplikasi belum bisa dibuka ===
+docker compose ps -a
+docker compose logs --tail 30 nodered
+docker compose logs --tail 12 simulator
+docker compose exec mqtt mosquitto_sub -t "pks/data/#" -v -C 2 -W 15
+
+
+=== Halaman 22 / Jika data hilang atau belum cocok ===
+docker compose ps -a
+docker compose logs --tail 25 kafka
+docker compose logs --tail 20 bridge
+docker compose logs --tail 25 sink
+docker compose logs --tail 20 influx
+
