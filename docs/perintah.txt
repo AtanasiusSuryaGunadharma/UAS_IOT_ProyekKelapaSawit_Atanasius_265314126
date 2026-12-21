@@ -1,231 +1,412 @@
 ﻿REFERENSI PERINTAH WINDOWS 11 / PKS VIRTUAL
-Gunakan panduan PDF. Jangan jalankan seluruh isi sekaligus. Folder pks-win, PowerShell kecuali opsi Anaconda Prompt halaman 6.
-Halaman 7 git init hanya untuk repo baru. Ganti email dan periksa URL. Halaman 18 atau 19, pilih salah satu.
-Baris waktu halaman 20 hanyalah contoh. Remote add halaman 22 hanya untuk repo tanpa origin.
-Halaman 25 berisi contoh jalur dan PID. Ubah sesuai instalasi Anda sebelum memakai.
+Atanasius Surya Gunadharma | 265314126 | Teknologi Mobile dan IoT A
+Disesuaikan dengan praktikum Windows Native dan hasil SS01–SS15.
 
-=== Halaman 4 / Ekstrak ZIP dan tentukan jalur Git ===
+PETUNJUK PENGGUNAAN
+- Ini referensi per tahap, bukan script untuk dijalankan sekaligus.
+- Perintah memakai PowerShell, kecuali bagian yang secara jelas memakai Anaconda Prompt (CMD).
+- Jalankan dari akar proyek yang memuat setup.bat dan pks.bat.
+- Untuk proyek yang sudah aktif, jangan clone, git init, setup, atau start ulang tanpa kebutuhan.
+- Jangan menjalankan uji F2 otomatis dan manual bersamaan. Uji F2 baru menimpa berkas bukti F2 lama.
+- Commit hanya perubahan nyata; tidak perlu mengulang commit yang sudah ada. Jangan memakai force push.
+- Jangan tampilkan atau unggah .env, token, password, database dan backup lokal.
+
+=== Halaman 4 / Tentukan folder proyek ===
+
+# Laptop mahasiswa: jalur aktual yang digunakan pada pengujian.
+Set-Location "D:\SURYA\UAJY S2\Semester 1\Tenologi Mobile dan IOT\UAS\Template UAS\UASIOT_ProyekKelapaSawit"
 Get-Location
 Get-ChildItem -Force
 Test-Path .\setup.bat
 Test-Path .\.git
 
+# HANYA untuk pengguna baru yang belum punya salinan proyek.
 $akun = "AtanasiusSuryaGunadharma"
 $repo = "UAS_IOT_ProyekKelapaSawit_Atanasius_265314126"
 git clone "https://github.com/$akun/$repo.git" pks-win
 Set-Location .\pks-win
 
+=== Halaman 5–6 / SS01 – Cek alat dan Python ===
 
-=== Halaman 5 / Periksa alat yang sudah terpasang ===
+# PowerShell: cek satu per satu.
 git --version
 java -version
 javac -version
 node --version
 npm.cmd --version
-py -0p
-python --version
-Test-Path "C:\Program Files\mosquitto\mosquitto.exe"
-Test-Path "C:\Kafka\libs\kafka_2.13-3.9.1.jar"
-Test-Path "C:\Kafka\config\zookeeper.properties"
 winget --version
 
-
-=== Halaman 6 / Lengkapi prasyarat satu kali ===
-.\prasyarat.bat
-
-conda create -n pks-uas python=3.12 -y
-conda activate pks-uas
-cd /d "%USERPROFILE%\pks-win"
+# Jika py tersedia, daftar Python dari launcher. Tidak wajib untuk Anaconda.
+py -0p
 python --version
 
+Test-Path "C:\Program Files\Mosquitto\mosquitto.exe"
+Test-Path "C:\Kafka\libs\kafka_2.13-3.9.1.jar"
+Test-Path "C:\Kafka\config\zookeeper.properties"
 
-=== Halaman 7 / Mulai Git dari akar proyek ===
+# Apabila Python biasa tidak dikenali, buka ANACONDA PROMPT (CMD).
+# Environment aktual mahasiswa sudah tersedia. Tidak perlu membuat ulang.
+conda env list
+conda activate iot-mobile
+cd /d "D:\SURYA\UAJY S2\Semester 1\Tenologi Mobile dan IOT\UAS\Template UAS\UASIOT_ProyekKelapaSawit"
+python --version
+where python
+python -c "import sys,struct; print(sys.executable); print(struct.calcsize('P')*8, 'bit')"
+powershell -NoProfile
+
+# Alternatif pengguna baru: buat env hanya bila belum mempunyai Python yang sesuai.
+# Jalankan di Anaconda Prompt, bukan PowerShell.
+conda create -n pks-uas python=3.12 -y
+conda activate pks-uas
+# Masuk ke folder proyek yang benar sebelum melanjutkan.
+python --version
+powershell -NoProfile
+
+# Jika alat lain belum terpasang, di PowerShell gunakan:
+.\prasyarat.bat
+# Bila PATH berubah, buka terminal baru. SS01 memuat versi alat dan Python yang benar.
+
+=== Halaman 7 / Git dan pengecekan port ===
+
+# Perintah git init hanya untuk folder proyek baru yang belum menjadi repository.
 git init -b main
-
-git config user.name "Atanasius Surya Gunadharma"
-git config user.email "EMAIL_GITHUB_ANDA"
+# Untuk repo yang sudah ada, cukup periksa:
 git status --short
+git remote -v
+
+# Konfigurasi identitas hanya jika belum sesuai. Ganti alamat dengan email/noreply akun Anda.
+git config user.name "Atanasius Surya Gunadharma"
+# git config user.email "EMAIL_GITHUB_ANDA"
+
 New-Item -ItemType Directory -Force bukti,laporan
 
+# Commit desain awal (opsional jika belum tercatat).
 git add .gitignore .gitattributes docs/desain.md docs/arsitektur.png
 git diff --cached --stat
 git commit -m "docs: rancang arsitektur dan enam sensor PKS"
-git status --short
 
+# Jika akan memulai layanan, cek port. Jangan hentikan proses yang tidak dikenali.
 $ports = 2181,9092,1884,8086,1880
 Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
   Where-Object { $_.LocalPort -in $ports } |
   Select-Object LocalAddress,LocalPort,OwningProcess
 
+=== Halaman 8–10 / SS02 – Setup dan jalankan layanan ===
 
-=== Halaman 8 / Siapkan layanan lokal di Windows ===
+# Setup untuk instalasi baru atau setelah mengganti lokasi binary.
+# Pastikan pengelola tidak sedang aktif sebelum setup.
 .\setup.bat
 
 Test-Path .\.env
 Test-Path .\.lokal\alat.json
+.\.venv\Scripts\python.exe --version
 git check-ignore .env .lokal/alat.json .venv/pyvenv.cfg bukti/SS01.png
 
+# Jika setup gagal HTTP 403 saat unduh InfluxDB, lihat bagian troubleshooting.
+# Tunggu SETUP SIAP. Jangan lanjut start bila setup gagal.
+
+# Commit konfigurasi awal jika memang ada perubahan baru.
 git add prasyarat.bat setup.bat start.bat pks.bat stop.bat config
 git add app/requirements.txt app/siapkan.py app/kelola.py app/lokal.py app/pks.py
 git diff --cached --stat
 git commit -m "chore: siapkan layanan Windows dan pengelola proses"
-git status --short
 
-
-=== Halaman 9 / Buka dua PowerShell di folder yang sama ===
+# PowerShell 1: jalankan dan biarkan terbuka.
 .\start.bat
+# Tunggu PKS SIAP minimal dua atau tiga siklus sensor.
 
+# PowerShell 2: buka di akar proyek yang sama untuk semua pengujian.
 .\pks.bat status
 .\pks.bat log sink
 
+# SS02: 8 proses, 5 port mendengar, dashboard OK, Jeda sink False, baris SIMPAN.
 
-=== Halaman 10 / Kenali fungsi setiap proses dan folder ===
+# Alamat untuk browser:
+# Dashboard: http://127.0.0.1:1880/pks
+# Editor Node-RED: http://127.0.0.1:1880/
+# InfluxDB: http://127.0.0.1:8086/
+# InfluxDB username mahasiswa, password dari PKS_PASS pada .env lokal.
+# Jangan mengambil screenshot yang menampilkan password atau token.
+
+# Pemeriksaan log tambahan.
 .\pks.bat log bridge
 .\pks.bat log nodered
 Get-Content .\.lokal\log\sink.log -Tail 10 -Wait
+# Ctrl+C hanya menghentikan pemantauan log pada terminal ini.
 
+=== Halaman 11 / SS03 – Unit test dan MQTT ===
 
-=== Halaman 11 / Buktikan keenam aliran MQTT ===
+# Dashboard Normal, 6/6 online.
 .\pks.bat tes
-
 .\pks.bat mqtt
+# Bukti aktual: 5 tests OK; enam ID, payload JSON dan QoS 1.
 
+# Commit fitur jika belum tercatat.
 git add app/model.py app/simulator.py app/test_model.py
 git diff --cached --stat
 git commit -m "feat: simulasikan enam sensor dan dua aktuator MQTT"
-git status --short
 
+=== Halaman 12 / SS04a dan SS04b – Kafka ===
 
-=== Halaman 12 / Periksa topic, key dan partisi Kafka ===
 .\pks.bat topic
-
+# SS04a: sensor-raw, tiga partisi, grup pks-sink.
 .\pks.bat log bridge
+# SS04b: key ID, partition, offset dan timestamp; ulangi baca log setelah 10 detik jika perlu.
 .\pks.bat log sink
 
+# Commit bridge jika ada perubahan baru.
 git add app/bridge.py
 git diff --cached --stat
 git commit -m "feat: validasi topik dan kirim data ke Kafka"
-git status --short
 
+=== Halaman 13–14 / SS05, SS06a, SS06b dan SS07 – InfluxDB ===
 
-=== Halaman 14 / Pastikan task menghitung rata-rata ===
+# SS05: buka Data Explorer > Script Editor. Tempel isi influx/mentah.flux
+# yang relevan atau query berikut (bukan perintah PowerShell).
+# from(bucket: "pks_raw")
+#   |> range(start: -5m)
+#   |> filter(fn: (r) => r._measurement == "sensor" and r._field == "value")
+#   |> last()
+#   |> group()
+#   |> sort(columns: ["device_id"])
+#   |> keep(columns: ["_time", "device_id", "lokasi", "jenis", "_value"])
+# Klik Submit, aktifkan View Raw Data; tampilkan enam sensor.
+
+# SS06a: Load Data > Buckets, pastikan pks_raw 7 hari dan pks_1m 30 hari.
+# SS06b: Tasks > pks-mean-1m > Runs; status aktif dan success.
+# SS07: tunggu minimal dua menit lengkap dengan data sebelum membuat rekap.
 .\pks.bat cek rekap
 Start-Process .\bukti\F3.html
+# Periksa retensi, task aktif/success, dan kesesuaian rerata T01.
 
+# Commit penyimpanan dan agregasi jika ada perubahan.
 git add app/db.py app/sink.py influx
 git diff --cached --stat
 git commit -m "feat: simpan data dan jalankan agregasi per menit"
-git status --short
 
+=== Halaman 15–17 / SS08 hingga SS13 – Flow, monitoring, kontrol dan alert ===
 
-=== Halaman 16 / Uji ON dan OFF pada kedua aktuator ===
+# SS08: http://127.0.0.1:1880/; tampilkan flow dan status MQTT connected.
+# SS09: dashboard /pks, Normal, kedua aktuator AUTO, 6/6 online, tren terisi.
+# SS10: klik Putus B02, tunggu lebih dari 15 detik. Ambil bukti 5/6 dan B02 OFFLINE.
+# Kembalikan Normal, tunggu B02 kembali online.
+
+# SS11a/b: lakukan uji manual pada dashboard Normal.
+# Jalankan pendengar di PowerShell 2 dahulu.
 .\pks.bat kendali
-
+# Klik alarm OFF, kipas ON. Tunggu status aktual MANUAL/OFF dan MANUAL/ON.
+# SS11a: dashboard; SS11b: log command manual dan status aktual QoS 1.
+# Ctrl+C menghentikan pendengar. Jangan menghentikan simulator.
 .\pks.bat log simulator
 
-
-=== Halaman 17 / Uji dua aturan dan simpan bukti alert ===
+# SS12: kedua aktuator pilih AUTO terlebih dahulu.
+# Uji T01 panas, P02 tinggi, P02 rendah dan Ganda di dashboard.
+# Tahan masing-masing skenario beberapa siklus (5 detik/siklus).
+# Pada Ganda: T01 dan P02 ALERT, kipas dan alarm AUTO/ON. Ambil SS12.
+# SS13: periksa alert di Data Explorer (influx/alert.flux) dan rekap.
 .\pks.bat cek rekap
 Start-Process .\bukti\F5.html
+# Tampilkan SUHU_TINGGI dan TEKANAN_LUAR; kembalikan Normal dan AUTO keduanya.
 
+# Commit flow jika ada perubahan baru.
 git add nodered/flows.json
 git diff --cached --stat
 git commit -m "feat: tampilkan tren dan kontrol virtual di Node-RED"
-git status --short
 
+=== Halaman 18 / SS14a dan SS14b – Uji F2 otomatis (opsi A) ===
 
-=== Halaman 18 / Hentikan hanya consumer penyimpanan ===
+# Sebelum uji: Normal 6/6, kedua aktuator AUTO, sink aktif, log SIMPAN.
+# UJI BARU menimpa F2.html, F2.flux dan sampel.json lama. Jangan jalankan lagi
+# bila akan menggunakan bukti SS14b yang sudah berhasil untuk SS15.
 .\pks.bat status
 .\pks.bat log sink
 
+# Di PowerShell 2 jalankan:
 .\uji-f2.bat
 
+# Selama hitung mundur jeda di PowerShell 2, gunakan PowerShell 3 dari folder sama:
 .\pks.bat status
 .\pks.bat log bridge
+# SS14a: Jeda sink True, PID sink kosong, bridge dan simulator aktif.
+# Tunggu pengujian otomatis selesai; seharusnya sink kembali aktif.
 
+# Sesudah selesai, gunakan PowerShell 2 untuk membuka SS14b:
 Start-Process .\bukti\F2.html
+# Periksa empat tahap awal, mulai, jeda, pulih dan kecocokan per ID.
+# Jangan menjalankan opsi B bila opsi A sudah selesai dengan hasil benar.
 
-.\pks.bat log sink
-.\pks.bat cek pulih
+=== Halaman 19 / SS14a dan SS14b – Uji F2 manual (opsi B, alternatif A) ===
 
-
-=== Halaman 19 / Uji pemulihan satu langkah per perintah ===
+# Normal 6/6, AUTO keduanya, sink aktif. Periksa lag awal rendah (<=12).
 .\pks.bat cek awal
+# Jika tahap awal gagal atau lag tinggi, jangan lanjut; tunggu sink stabil.
 
 .\pks.bat jeda
 .\pks.bat status
 .\pks.bat cek mulai
+Test-Path .\bukti\batas.json
+# Hasil harus True; jika False, jangan lanjut cek jeda/pulih. Pulihkan sink dahulu.
 
 Start-Sleep -Seconds 60
+.\pks.bat status
 .\pks.bat log bridge
+# Ambil SS14a saat jeda, lalu:
 .\pks.bat cek jeda
+Test-Path .\bukti\sampel.json
+Test-Path .\bukti\F2.flux
+# Keduanya True jika tahap audit berhasil. Catat lag dan kecocokan saat jeda.
 
+# Segera aktifkan sink kembali, termasuk bila audit gagal.
 .\pks.bat lanjut
 Start-Sleep -Seconds 25
+.\pks.bat status
 .\pks.bat cek pulih
 Start-Process .\bukti\F2.html
+# SS14b: tabel empat tahap dan hasil per sensor. Jika sampel belum lengkap,
+# tunggu sink dan ulangi hanya cek pulih, dengan sampel yang sama.
+# Jika batas.json atau sampel.json hilang, jangan membuat data palsu.
+# Pastikan sink hidup, cadangkan hasil lama dan ulangi dari cek awal bila perlu.
+# Hasil aktual praktikum: lag awal 0, mulai 17, jeda 155, pulih 0;
+# data unik 138, cocok saat jeda 0, cocok setelah pulih 138.
 
+=== Halaman 20 / SS15 – Cocokkan Kafka dengan data historis InfluxDB ===
 
-=== Halaman 20 / Baca hasil dan buktikan data saat jeda ===
-[DateTimeOffset]::FromUnixTimeMilliseconds(1798000000000).UtcDateTime.ToString("o")
+.\pks.bat status
+Test-Path .\bukti\F2.flux
+Test-Path .\bukti\sampel.json
+Get-Content .\bukti\F2.flux
 
+# Buka Data Explorer > Script Editor; tempel query asli dari F2.flux yang
+# dihasilkan uji tersebut, klik Submit, pilih Table atau View Raw Data.
+# Jangan ubah batas UTC menjadi -5m atau -1h.
+# Rentang aktual SS14b/SS15: start 2026-12-21T15:52:10.527Z,
+# stop 2026-12-21T15:54:00.569Z (eksklusif).
+
+# Baca sampel dari pengujian yang sama tanpa mengubah file.
+$sampel = Get-Content .\bukti\sampel.json -Raw | ConvertFrom-Json
+$sampel.Count
+$data = $sampel | Sort-Object timestamp,device_id | Select-Object -First 1
+$data | Format-List device_id,value,timestamp
+[DateTimeOffset]::FromUnixTimeMilliseconds([long]$data.timestamp).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+
+[PSCustomObject]@{
+    device_id = $data.device_id
+    value = $data.value
+    UTC = [DateTimeOffset]::FromUnixTimeMilliseconds([long]$data.timestamp).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+} | Format-List
+
+# Hasil aktual: B01, 2709.0 kg, timestamp 1797868330527,
+# UTC 2026-12-21T15:52:10.527Z. Cocokkan dengan baris Data Explorer.
+# Contoh konversi timestamp aktual, bukan angka yang harus selalu sama pada pengujian baru:
+[DateTimeOffset]::FromUnixTimeMilliseconds(1797868330527).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+
+# SS15: tabel, query dan bukti sampel Kafka dapat disandingkan dalam satu screenshot.
+# Commit kode audit hanya jika memang belum tercatat atau ada perubahan.
 git add app/bukti.py app/cek.py uji-f2.bat
 git diff --cached --stat
 git commit -m "test: periksa pemulihan consumer dan hasil InfluxDB"
+
+=== Halaman 22 / SS16 – Finalisasi dokumentasi dan repositori ===
+
+# Ganti README.md dan tiga file docs dengan versi final.
+# Pastikan docs/arsitektur.png tetap tersedia.
+# Jika pernah memiliki folder bukti_backup_..., tambahkan pola berikut ke .gitignore
+# (tanpa tanda pagar): bukti_backup_*/
+# Untuk backup yang sudah terlanjur dilacak Git, contoh folder aktual:
+# git rm -r --cached "bukti_backup_20261221_224349"
+# --cached mempertahankan berkas di laptop. Jalankan hanya jika folder tersebut masih dilacak.
+
 git status --short
-
-
-=== Halaman 22 / Selesaikan repositori dan periksa akses ===
-git add README.md docs/pengujian.md docs/perintah.txt
-git diff --cached --stat
-git commit -m "docs: catat cara menjalankan dan hasil uji aktual"
-git status --short
-
 git ls-files
 git log --oneline --reverse
-git status --short
 git remote -v
 git branch --show-current
+git check-ignore .env .lokal/alat.json .venv/pyvenv.cfg bukti/F2.html bukti_backup_test/F2.html
 
-$akun = "AtanasiusSuryaGunadharma"
-$repo = "UAS_IOT_ProyekKelapaSawit_Atanasius_265314126"
-git remote add origin "https://github.com/$akun/$repo.git"
+# Cek bahwa tidak ada kredensial atau file runtime yang terdaftar sebagai file tracked.
+# Jika perintah berikut menampilkan nama file, tinjau dan keluarkan dari tracking.
+git ls-files | Select-String '(^|/)(\.env($|\.)|\.lokal/|\.venv/|bukti/|bukti_backup_[^/]+/|laporan/|node_modules/)'
+# Jika kredensial pernah dikirim ke GitHub, penghapusan dari commit terbaru saja
+# tidak menghapus riwayat. Ganti kredensial yang terpapar. Jangan unggah isinya.
 
-git push -u origin main
+git add README.md docs/desain.md docs/pengujian.md docs/perintah.txt
+# Jika .gitignore ikut berubah:
+git add .gitignore
+git diff --cached --stat
+git diff --cached --name-only
+# Commit hanya jika ada perubahan staged yang diinginkan.
+git commit -m "docs: finalisasi dokumentasi dan referensi pengujian aktual"
+git status --short
 
+# Hanya untuk repo baru yang belum memiliki origin:
+# git remote add origin "https://github.com/AtanasiusSuryaGunadharma/UAS_IOT_ProyekKelapaSawit_Atanasius_265314126.git"
+# Repo mahasiswa sudah memiliki origin. Pastikan URL dan cabang main benar.
+git push origin main
+git status
+# Jika upstream belum disetel pada repo baru, gunakan git push -u origin main.
+
+# SS16: refresh GitHub, periksa README, docs dan nodered/flows.json.
+# Buka Commits dan ambil screenshot riwayat terbaru. Uji akses link publik di Incognito.
+# Jangan ubah atau hapus commit lama hanya untuk merapikan nama commit.
+
+=== Halaman 23 / SS17 – Pengumpulan UAS ===
+
+# Periksa PDF laporan utama (maksimal 5 halaman sesuai panduan), NPM, link GitHub
+# dan bukti sesuai instruksi kelas. Unggah melalui LMS, cek status pengumpulan.
+# Ambil SS17 setelah pengumpulan berhasil; tidak ada perintah terminal khusus.
 
 === Halaman 24 / Hentikan dan mulai kembali dengan aman ===
+
 .\pks.bat status
 .\pks.bat log sink
 
+# Backup ke folder laporan lokal yang sudah di-ignore (atau di luar repo).
 $waktu = Get-Date -Format "yyyyMMdd-HHmmss"
+New-Item -ItemType Directory -Force .\laporan | Out-Null
 Copy-Item .\bukti ".\laporan\bukti-$waktu" -Recurse
 
 .\stop.bat
 .\pks.bat status
-
+# Mulai kembali hanya jika memang akan melanjutkan pekerjaan.
 .\start.bat
 
+=== Halaman 25–26 / Troubleshooting ===
 
-=== Halaman 25 / Jika persiapan atau startup gagal ===
-Get-NetTCPConnection -State Listen -LocalPort 9092 |
+# Port yang sibuk: cari pemiliknya, jangan otomatis membunuh proses.
+Get-NetTCPConnection -State Listen -LocalPort 9092 -ErrorAction SilentlyContinue |
   Select-Object LocalPort,OwningProcess
-Get-Process -Id 1234
+# Get-Process -Id <PID-yang-ditemukan>
 
+# Periksa alat:
 Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\NAMA_FOLDER_JDK17"
-$env:PKS_MOSQUITTO = "D:\Alat\mosquitto\mosquitto.exe"
+# Contoh opsi lokasi; sesuaikan dengan folder aktual, jangan jalankan contoh mentah.
+# $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\NAMA_FOLDER_JDK17"
+# $env:PKS_MOSQUITTO = "D:\Alat\mosquitto\mosquitto.exe"
+# $env:PKS_KAFKA_HOME = "D:\Alat\Kafka"
+# $env:PKS_INFLUXD = "D:\Alat\InfluxDB\influxd.exe"
 
-Get-FileHash "$HOME\Downloads\kafka_2.13-3.9.1.tgz" -Algorithm SHA512
+# Kafka manual: gunakan arsip resmi dan bandingkan SHA-512 dengan checksum resmi.
+# Get-FileHash "$HOME\Downloads\kafka_2.13-3.9.1.tgz" -Algorithm SHA512
 
-$env:PKS_KAFKA_HOME = "D:\Alat\Kafka"
-$env:PKS_INFLUXD = "D:\Alat\InfluxDB\influxd.exe"
+# InfluxDB HTTP 403: unduh binary resmi OSS versi 2 untuk Windows secara manual.
+# Ekstrak influxd.exe ke .lokal/bin atau atur PKS_INFLUXD ke lokasi aktual.
+# Versi 1.8.10 dari praktikum lama bukan pengganti langsung untuk API v2 proyek.
+Test-Path .\.lokal\bin\influxd.exe
+# Bila binary berada di lokasi standar proyek, periksa versi:
+# & .\.lokal\bin\influxd.exe version
+# Stop proyek terlebih dahulu jika aktif. Jalankan setup lagi hanya bila perlu.
 .\setup.bat
 
-
-=== Halaman 26 / Telusuri data yang hilang atau terlambat ===
+# Diagnosis layanan tanpa menghapus data.
 .\pks.bat status
 .\pks.bat log simulator
 .\pks.bat log bridge
 .\pks.bat log sink
+.\pks.bat log nodered
 
+# Jika sink masih jeda, aktifkan kembali.
+.\pks.bat lanjut
+# cek pulih hanya jika sampel.json berasal dari uji F2 yang sama dan sudah tersedia.
+
+# Jangan menghapus .env atau folder database untuk sekadar mengatasi masalah login.
+# File .env dan data InfluxDB lokal harus tetap berpasangan.
