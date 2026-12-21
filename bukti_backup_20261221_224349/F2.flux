@@ -1,0 +1,6 @@
+from(bucket: "pks_raw")
+  |> range(start: 2026-12-21T15:34:55.142Z, stop: 2026-12-21T15:35:50.160Z)
+  |> filter(fn: (r) => r._measurement == "sensor" and r._field == "value")
+  |> keep(columns: ["_time", "device_id", "_value"])
+  |> group()
+  |> sort(columns: ["_time", "device_id"])
